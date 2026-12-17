@@ -31,10 +31,10 @@ Each deploy applies migrations first, then deploys the Worker, then calls `/heal
 1. **Cloudflare resources**
    ```
    cd api
-   npx wrangler d1 create bugesera-market-staging
-   npx wrangler d1 create bugesera-market-prod
-   npx wrangler r2 bucket create bugesera-market-photos-staging
-   npx wrangler r2 bucket create bugesera-market-photos-prod
+   npx wrangler d1 create marketplace-staging
+   npx wrangler d1 create marketplace-prod
+   npx wrangler r2 bucket create marketplace-photos-staging
+   npx wrangler r2 bucket create marketplace-photos-prod
    ```
    Paste the two D1 IDs into `wrangler.toml` (the `REPLACE_WITH_...` values).
 2. **GitHub environments** (Settings -> Environments): create `staging` and `production`.

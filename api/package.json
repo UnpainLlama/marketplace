@@ -1,5 +1,5 @@
 {
-  "name": "bugesera-market-api",
+  "name": "marketplace-api",
   "private": true,
   "type": "module",
   "scripts": {
