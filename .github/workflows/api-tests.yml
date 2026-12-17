@@ -1,0 +1,107 @@
+name: API tests
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "api/**"
+      - ".github/workflows/api-tests.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "api/**"
+      - ".github/workflows/api-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-tests:
+    name: API checks and local integration tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Apply migrations to isolated local D1
+        run: npx wrangler d1 migrations apply DB --local
+
+      - name: Start local Worker and test HTTP endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/marketplace-worker.log 2>&1 &
+          worker_pid=$!
+          cleanup() {
+            kill "$worker_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/marketplace-worker.log
+            echo "Worker did not become ready"
+            exit 1
+          fi
+
+          echo "Checking health endpoint"
+          curl --fail --silent --show-error http://127.0.0.1:8787/health \
+            | node --input-type=module -e '
+                let body = "";
+                for await (const chunk of process.stdin) body += chunk;
+                const data = JSON.parse(body);
+                if (data.status !== "ok" || data.environment !== "local" || data.db !== true) {
+                  console.error("Unexpected health response:", data);
+                  process.exit(1);
+                }
+                console.log("Health check passed:", data);
+              '
+
+          echo "Checking unknown routes return structured 404"
+          status=$(curl --silent --show-error --output /tmp/marketplace-404.json \
+            --write-out "%{http_code}" http://127.0.0.1:8787/__api_test_not_found__)
+          test "$status" = "404"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const body = JSON.parse(readFileSync("/tmp/marketplace-404.json", "utf8"));
+            if (body?.error?.code !== "not_found") {
+              console.error("Unexpected 404 response:", body);
+              process.exit(1);
+            }
+            console.log("404 response check passed");
+          '
+
+      - name: Show Worker logs on failure
+        if: failure()
+        run: cat /tmp/marketplace-worker.log || true
