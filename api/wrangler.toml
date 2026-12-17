@@ -1,0 +1,57 @@
+name = "bugesera-market-api"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+# ---- Local (wrangler dev, CI migration check) ----
+[vars]
+ENVIRONMENT = "local"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bugesera-market-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "bugesera-market-photos-local"
+
+# ---- Staging ----
+[env.staging]
+name = "bugesera-market-api-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "bugesera-market-staging"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+migrations_dir = "migrations"
+
+[[env.staging.r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "bugesera-market-photos-staging"
+
+[env.staging.triggers]
+crons = ["0 1 * * *"]   # daily 01:00 UTC (03:00 in Rwanda)
+
+# ---- Production ----
+[env.production]
+name = "bugesera-market-api-production"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "bugesera-market-prod"
+database_id = "REPLACE_WITH_PRODUCTION_D1_ID"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "bugesera-market-photos-prod"
+
+[env.production.triggers]
+crons = ["0 1 * * *"]
