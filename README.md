@@ -10,7 +10,7 @@ Kotlin + Jetpack Compose app, Cloudflare Workers / D1 / R2 backend.
 └── .github/workflows/
 ```
 
-See `api/API.md` for the endpoint spec and `api/migrations/` for the schema.
+See `api/API.md` for the endpoint spec, `api/migrations/` for the schema, and [docs/DECISIONS.md](docs/DECISIONS.md) for the locked v1 rules.
 
 ## Branches and environments
 
@@ -36,14 +36,14 @@ Each deploy applies migrations first, then deploys the Worker, then calls `/heal
    npx wrangler r2 bucket create marketplace-photos-staging
    npx wrangler r2 bucket create marketplace-photos-prod
    ```
-   Paste the two D1 IDs into `wrangler.toml` (the `REPLACE_WITH_...` values).
+   Confirm the staging and production D1 IDs in `wrangler.toml` match the databases in your Cloudflare account.
 2. **GitHub environments** (Settings -> Environments): create `staging` and `production`.
-   - Secrets in each: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Use a separate, narrowly scoped token per environment (Workers, D1, R2 edit only)
-   - Variable in each: `API_URL` (that environment's Worker URL, no trailing slash)
-   - On `production`, add yourself as a required reviewer if you want a manual approval before each deploy
-3. **Branch protection on `main`** (Settings -> Branches): require a pull request, require the `api-checks` status check, block force pushes.
+   - Secrets in each: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Use a separate, narrowly scoped token per environment (Workers, D1, R2 edit only).
+   - Variable in each: `API_URL` (that environment's Worker URL, no trailing slash).
+   - On `production`, add yourself as a required reviewer if you want a manual approval before each deploy.
+3. **Branch protection on `main`** (Settings -> Branches): require a pull request, require the `api-checks` status check, block force pushes and branch deletion.
 4. **Worker secrets** (never committed), set per environment with `npx wrangler secret put NAME --env staging|production`:
-   `HASH_SALT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`
+   `HASH_SALT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
 5. **First admin**: after the first deploy, insert yourself into `admin_users` with `npx wrangler d1 execute DB --remote --env production --command "..."`.
 
 ## Public repo notes
